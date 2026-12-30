@@ -1,3 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@600;700&display=swap');
+
+:root {
+  --bg: #FBF6EC;
+  --surface: #FFFFFF;
+  --border: #E4DAC6;
+  --text: #0C2340;
+  --muted: #4A5568;
+  --team-primary: #0C2340;
+  --team-accent: #FA4616;
+  --action: #C8102E;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -6,11 +19,15 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: #0b0b0b;
-  color: #edeae2;
-  font-family: Georgia, 'Times New Roman', serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: Oswald, 'Arial Narrow', sans-serif;
 }
 
 /* Safe area insets for notched phones */
@@ -26,7 +43,7 @@ body {
 
 /* Remove default button styles */
 button {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Inter, system-ui, sans-serif;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -37,8 +54,8 @@ button {
   bottom: 0;
   left: 0;
   right: 0;
-  background: #161616;
-  border-top: 1px solid #2a2a2a;
+  background: var(--surface);
+  border-top: 3px solid var(--team-accent);
   padding: 14px 20px;
   padding-bottom: calc(14px + env(safe-area-inset-bottom));
   display: flex;
@@ -51,18 +68,18 @@ button {
 
 .install-banner-text {
   font-size: 13px;
-  color: #aaa;
+  color: var(--muted);
   flex: 1;
 }
 
 .install-banner-text strong {
-  color: #edeae2;
+  color: var(--text);
   display: block;
   margin-bottom: 2px;
 }
 
 .install-btn {
-  background: #C8102E;
+  background: var(--action);
   color: #fff;
   border: none;
   padding: 9px 18px;
@@ -76,7 +93,7 @@ button {
 .dismiss-btn {
   background: transparent;
   border: none;
-  color: #555;
+  color: var(--muted);
   font-size: 20px;
   cursor: pointer;
   padding: 0 4px;
@@ -90,5 +107,5 @@ button {
 
 /* Scrollbar styling */
 ::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: #0b0b0b; }
-::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }

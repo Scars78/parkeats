@@ -173,6 +173,12 @@ export default function App() {
                 <span className="team">{selectedPark.team}</span>
                 <span className="park">{parkName(selectedPark)}</span>
                 <span className="city">{selectedPark.city}</span>
+                <span role="progressbar" aria-label="Menu items tried" aria-valuemin={0} aria-valuemax={parkFoods.length}
+                  aria-valuenow={parkFoods.filter((f) => eaten[f.id]).length}
+                  style={{ display: 'block', height: 8, marginTop: 10, borderRadius: 4, overflow: 'hidden', background: 'rgba(255,255,255,0.35)' }}>
+                  <span style={{ display: 'block', height: '100%', background: 'var(--accent)',
+                    width: `${parkFoods.length ? (parkFoods.filter((f) => eaten[f.id]).length / parkFoods.length) * 100 : 0}%` }} />
+                </span>
               </div>
             </header>
 
@@ -200,7 +206,7 @@ export default function App() {
                     <article key={food.id} className={`item ${food.isNew ? 'is-new' : ''}`}>
                       <div className="item-top">
                         <h3>{food.name}{food.isNew && <span className="new">NEW</span>}</h3>
-                        <span className="price">{food.price}</span>
+                        <span className="price">{/^\d/.test(food.price) ? `$${food.price}` : food.price}</span>
                       </div>
                       <div className="meta">{catOf(food)} · {food.section}</div>
                       <p>{food.description}</p>

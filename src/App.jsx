@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTracker } from './useTracker.js'
 import { useInstallPrompt } from './useInstallPrompt.js'
 import { useFoodData } from './useFoodData.js'
@@ -58,6 +58,7 @@ export default function App() {
   const [pendingNote, setPendingNote] = useState('')
   const [showLogModal, setShowLogModal] = useState(false)
   const [modalFood, setModalFood] = useState(null)
+  useEffect(() => { if (selectedPark) window.scrollTo(0, 0) }, [selectedPark])
 
   const { eaten, logItem, removeItem } = useTracker()
   const { showBanner, install, dismiss } = useInstallPrompt()

@@ -272,7 +272,9 @@ export default function App() {
                 <div key={item.id} className="log-row" style={teamVars(item.parkId)}>
                   <span className="tile">{metaFor(item.parkId).abbr}</span>
                   <div className="log-body">
-                    <strong>{item.name}{item.isNew && <span className="new">NEW</span>}</strong>
+                    <strong>{item.name}{item.season && (
+                      <span style={{ marginLeft: 8, padding: '1px 8px', border: '1px solid var(--line)', borderRadius: 999, fontSize: 12, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{item.season}</span>
+                    )}</strong>
                     <small>{parkName(item.park)} · {item.date}</small>
                     {item.rating > 0 && <StarRating value={item.rating} readonly />}
                     {item.note && <em>"{item.note}"</em>}

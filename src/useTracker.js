@@ -28,7 +28,7 @@ export function useTracker() {
         parkId,
         rating,
         note,
-        date: new Date().toLocaleDateString('en-US', {
+        date: prev[foodId]?.date || new Date().toLocaleDateString('en-US', {
           month: 'short', day: 'numeric', year: 'numeric'
         })
       }

@@ -4,6 +4,7 @@ import { useInstallPrompt } from './useInstallPrompt.js'
 import { useFoodData } from './useFoodData.js'
 import { PARKS_FALLBACK } from './data/fallback.js'
 import { PARK_META, PARK_NAME_OVERRIDES } from './data/parkMeta.js'
+import { makeBackup, readBackup } from './backup.js'
 import './redesign.css'
 
 // ─── CONFIG ────────────────────────────────────────────────────────────────
@@ -62,7 +63,8 @@ export default function App() {
   const [modalFood, setModalFood] = useState(null)
   useEffect(() => { if (selectedPark) window.scrollTo(0, 0) }, [selectedPark])
 
-  const { eaten, logItem, removeItem } = useTracker()
+  const { eaten, logItem, removeItem, restoreLogs } = useTracker()
+  const [backupMsg, setBackupMsg] = useState('')
   const { showBanner, install, dismiss } = useInstallPrompt()
   const { foodData: FOOD_DATA, parks: PARKS_LIVE, status: dataStatus } = useFoodData(SHEET_URL)
 
@@ -80,6 +82,33 @@ export default function App() {
     if (!modalFood) return
     logItem(modalFood.id, modalFood.parkId, pendingRating, pendingNote)
     setShowLogModal(false)
+  }
+
+  const exportLogs = () => {
+    const url = URL.createObjectURL(new Blob([makeBackup(eaten)], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `parkeats-backup-${new Date().toLocaleDateString('en-CA')}.json`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setBackupMsg('Backup created. Check your downloads.')
+  }
+
+  const importLogs = async (e) => {
+    const input = e.target
+    const file = input.files?.[0]
+    if (!file) return
+    try {
+      const incoming = readBackup(await file.text())
+      const added = Object.keys(incoming).filter((id) => !eaten[id]).length
+      restoreLogs(incoming)
+      setBackupMsg(`Added ${added} ${added === 1 ? 'log' : 'logs'} from the backup.`)
+    } catch {
+      setBackupMsg("That file isn't a ParkEats backup.")
+    }
+    input.value = ''
   }
 
   const allFoods = Object.entries(FOOD_DATA_ACTIVE).flatMap(([parkId, foods]) => foods.map((f) => ({ ...f, parkId })))
@@ -255,6 +284,16 @@ export default function App() {
                 </div>
               ))
             )}
+
+            <h2 className="divlabel">Backup</h2>
+            <div className="chips">
+              <button className="chip" onClick={exportLogs} disabled={totalEaten === 0}>Export logs</button>
+              <label className="chip" style={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}>
+                Import logs
+                <input type="file" accept=".json,application/json" onChange={importLogs} hidden />
+              </label>
+            </div>
+            {backupMsg && <p className="sub" role="status">{backupMsg}</p>}
           </div>
         )}
       </main>

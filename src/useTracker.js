@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { mergeLogs } from './backup.js'
 
 const KEY = 'parkeats_tracker_v1'
 
@@ -43,5 +44,9 @@ export function useTracker() {
     })
   }
 
-  return { eaten, logItem, removeItem }
+  const restoreLogs = (incoming) => {
+    setEaten(prev => mergeLogs(prev, incoming))
+  }
+
+  return { eaten, logItem, removeItem, restoreLogs }
 }

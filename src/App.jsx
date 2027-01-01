@@ -47,6 +47,8 @@ function StarRating({ value, onChange, readonly = false }) {
   )
 }
 
+const YEAR = new Date().getFullYear()
+
 export default function App() {
   const [view, setView] = useState('browse')
   const [selectedPark, setSelectedPark] = useState(null)
@@ -123,7 +125,7 @@ export default function App() {
           <div className="page">
             <h1 className="title">Park<span>Eats</span></h1>
             <p className="sub">
-              All 30 ballparks · <b className="green">{newItemsTotal} new items for 2026</b>
+              All 30 ballparks{newItemsTotal > 0 && <> · <b className="green">{newItemsTotal} new items for {YEAR}</b></>}
               {dataStatus === 'live' && <span className="status">● live</span>}
               {dataStatus === 'cached' && <span className="status">● cached</span>}
               {dataStatus === 'fallback' && <span className="status warn">● offline mode</span>}
@@ -184,14 +186,16 @@ export default function App() {
             </header>
 
             {parkFoods.some((f) => f.isNew) && (
-              <p className="new-banner"><b>{parkFoods.filter((f) => f.isNew).length} new items</b> confirmed for the 2026 season</p>
+              <p className="new-banner"><b>{parkFoods.filter((f) => f.isNew).length} new items</b> confirmed for the {YEAR} season</p>
             )}
 
             <div className="chips">
               {categories.map((cat) => (
                 <button key={cat} className={`chip ${filterCategory === cat ? 'on' : ''}`} onClick={() => setFilterCategory(cat)}>{cat}</button>
               ))}
-              <button className={`chip new ${filterNew ? 'on' : ''}`} onClick={() => setFilterNew((v) => !v)}>2026 New</button>
+              {parkFoods.some((f) => f.isNew) && (
+                <button className={`chip new ${filterNew ? 'on' : ''}`} onClick={() => setFilterNew((v) => !v)}>{YEAR} New</button>
+              )}
             </div>
             <div className="pad">
               <input className="search" placeholder="Search this menu..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />

@@ -5,6 +5,21 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000
 const CACHE_KEY = 'parkeats_food_cache_v1'
 const CACHE_TIME_KEY = 'parkeats_food_cache_time_v1'
 
+// Items flagged is_new before the sheet had a season column were all 2026
+const LEGACY_NEW_SEASON = 2026
+
+// "New" means the item's season is this calendar year, so badges roll over on Jan 1
+function tagNew(foodData) {
+  const year = new Date().getFullYear()
+  return Object.fromEntries(Object.entries(foodData).map(([parkId, foods]) => [
+    parkId,
+    foods.map((f) => {
+      const season = parseInt(f.season) || (f.isNew ? LEGACY_NEW_SEASON : null)
+      return { ...f, season, isNew: season === year }
+    }),
+  ]))
+}
+
 async function fetchSheetData(sheetUrl) {
   const res = await fetch(sheetUrl)
   if (!res.ok) throw new Error(`Sheet fetch failed: ${res.status}`)
@@ -28,7 +43,8 @@ async function fetchSheetData(sheetUrl) {
       price: obj.price,
       category: obj.category,
       description: obj.description,
-      isNew: obj.is_new === 'true' || obj.is_new === true,
+      isNew: String(obj.is_new).toLowerCase() === 'true',
+      season: obj.season,
     })
 
     if (!seenParks.has(parkId) && obj.team && obj.park && obj.city) {
@@ -60,7 +76,7 @@ export function useFoodData(sheetUrl) {
           cachedData = JSON.parse(raw)
           const age = Date.now() - parseInt(cacheTime)
           if (age < CACHE_TTL_MS) {
-            setFoodData(cachedData.foodData)
+            setFoodData(tagNew(cachedData.foodData))
             setParks(cachedData.parks)
             setStatus('cached')
             return
@@ -71,7 +87,7 @@ export function useFoodData(sheetUrl) {
       if (sheetUrl) {
         try {
           const { foodData: liveFood, parks: liveParkList } = await fetchSheetData(sheetUrl)
-          setFoodData(liveFood)
+          setFoodData(tagNew(liveFood))
           setParks(liveParkList)
           setStatus('live')
           localStorage.setItem(CACHE_KEY, JSON.stringify({ foodData: liveFood, parks: liveParkList }))
@@ -83,13 +99,13 @@ export function useFoodData(sheetUrl) {
       }
 
       if (cachedData) {
-        setFoodData(cachedData.foodData)
+        setFoodData(tagNew(cachedData.foodData))
         setParks(cachedData.parks)
         setStatus('cached')
         return
       }
 
-      setFoodData(FOOD_DATA_FALLBACK)
+      setFoodData(tagNew(FOOD_DATA_FALLBACK))
       setParks(PARKS_FALLBACK)
       setStatus('fallback')
     }

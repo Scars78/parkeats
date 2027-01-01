@@ -45,6 +45,7 @@ async function fetchSheetData(sheetUrl) {
       description: obj.description,
       isNew: String(obj.is_new).toLowerCase() === 'true',
       season: obj.season,
+      active: obj.active,
     })
 
     if (!seenParks.has(parkId) && obj.team && obj.park && obj.city) {

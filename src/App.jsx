@@ -50,6 +50,9 @@ function StarRating({ value, onChange, readonly = false }) {
 
 const YEAR = new Date().getFullYear()
 
+// Blank counts as active. FALSE or "no" in the sheet hides an item from menus, not from the Tracker.
+const isActive = (f) => !['false', 'no'].includes(String(f.active ?? '').trim().toLowerCase())
+
 export default function App() {
   const [view, setView] = useState('browse')
   const [selectedPark, setSelectedPark] = useState(null)
@@ -118,7 +121,7 @@ export default function App() {
     return food ? { ...food, ...data, park } : null
   }).filter(Boolean)
 
-  const parkFoods = selectedPark ? FOOD_DATA_ACTIVE[selectedPark.id] || [] : []
+  const parkFoods = selectedPark ? (FOOD_DATA_ACTIVE[selectedPark.id] || []).filter(isActive) : []
   const filtered = parkFoods.filter((f) =>
     (filterCategory === 'All' || catOf(f) === filterCategory) &&
     (!filterNew || f.isNew) &&
@@ -131,7 +134,7 @@ export default function App() {
   const ratings = Object.values(eaten).map((e) => e.rating).filter(Boolean)
   const avgRating = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : '—'
   const parksVisited = new Set(Object.values(eaten).map((e) => e.parkId)).size
-  const newItemsTotal = allFoods.filter((f) => f.isNew).length
+  const newItemsTotal = allFoods.filter((f) => f.isNew && isActive(f)).length
 
   const q = parkSearch.toLowerCase()
   const filteredParks = PARKS.filter((p) => [p.team, parkName(p), p.city].some((s) => (s || '').toLowerCase().includes(q)))
@@ -169,7 +172,7 @@ export default function App() {
                   <h2 className="divlabel">{div}</h2>
                   <div className="park-grid">
                     {divParks.map((park) => {
-                      const foods = FOOD_DATA_ACTIVE[park.id] || []
+                      const foods = (FOOD_DATA_ACTIVE[park.id] || []).filter(isActive)
                       const tried = foods.filter((f) => eaten[f.id]).length
                       const newCount = foods.filter((f) => f.isNew).length
                       const m = metaFor(park.id)

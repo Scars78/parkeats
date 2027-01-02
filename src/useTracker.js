@@ -22,14 +22,14 @@ export function useTracker() {
     }
   }, [eaten])
 
-  const logItem = (foodId, parkId, rating, note) => {
+  const logItem = (foodId, parkId, rating, note, date) => {
     setEaten(prev => ({
       ...prev,
       [foodId]: {
         parkId,
         rating,
         note,
-        date: prev[foodId]?.date || new Date().toLocaleDateString('en-US', {
+        date: date || prev[foodId]?.date || new Date().toLocaleDateString('en-US', {
           month: 'short', day: 'numeric', year: 'numeric'
         })
       }

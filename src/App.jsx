@@ -54,6 +54,17 @@ const YEAR = new Date().getFullYear()
 // Blank counts as active. FALSE or "no" in the sheet hides an item from menus, not from the Tracker.
 const isActive = (f) => !['false', 'no'].includes(String(f.active ?? '').trim().toLowerCase())
 
+// Logs store dates as "Jun 1, 2026"; the date input needs "2026-06-01"
+const toInputDate = (stored) => {
+  const d = stored ? new Date(stored) : new Date()
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA')
+}
+const toStoredDate = (value) => {
+  if (!value) return ''
+  const [y, m, d] = value.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
 export default function App() {
   const [view, setView] = useState('browse')
   const [selectedPark, setSelectedPark] = useState(null)
@@ -63,6 +74,7 @@ export default function App() {
   const [parkSearch, setParkSearch] = useState('')
   const [pendingRating, setPendingRating] = useState(0)
   const [pendingNote, setPendingNote] = useState('')
+  const [pendingDate, setPendingDate] = useState('')
   const [showLogModal, setShowLogModal] = useState(false)
   const [modalFood, setModalFood] = useState(null)
   useEffect(() => { if (selectedPark) window.scrollTo(0, 0) }, [selectedPark])
@@ -80,12 +92,13 @@ export default function App() {
     setModalFood({ ...food, parkId })
     setPendingRating(eaten[food.id]?.rating || 0)
     setPendingNote(eaten[food.id]?.note || '')
+    setPendingDate(toInputDate(eaten[food.id]?.date))
     setShowLogModal(true)
   }
 
   const saveLog = () => {
     if (!modalFood) return
-    logItem(modalFood.id, modalFood.parkId, pendingRating, pendingNote)
+    logItem(modalFood.id, modalFood.parkId, pendingRating, pendingNote, toStoredDate(pendingDate))
     setShowLogModal(false)
   }
 
@@ -360,6 +373,8 @@ export default function App() {
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h3>{modalFood.name}</h3>
             <small>{parkName(PARKS.find((p) => p.id === modalFood.parkId))}</small>
+            <label>Date tried</label>
+            <input type="date" value={pendingDate} max={toInputDate()} onChange={(e) => setPendingDate(e.target.value)} style={{ display: 'block', boxSizing: 'border-box', width: '100%', minHeight: 44, fontSize: 16, padding: '0 12px', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface)', color: 'inherit' }} />
             <label>Your rating</label>
             <StarRating value={pendingRating} onChange={setPendingRating} />
             <label>Notes (optional)</label>

@@ -36,7 +36,8 @@
 .divlabel { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--highlight); margin: 26px 0 10px; }
 
 /* Shared team-color pieces */
-.abbr-bg { position: absolute; right: -8px; bottom: -28px; font-family: var(--display); font-weight: 900; font-size: 150px; line-height: 1; color: var(--accent); opacity: 0.16; pointer-events: none; }
+.abbr-bg { position: absolute; left: 18px; top: 12px; font-family: var(--display); font-weight: 900; font-size: 68px; line-height: 1; color: #fff; opacity: 0.55; pointer-events: none; }
+.park-header .abbr-bg { left: auto; right: 16px; top: 60px; font-size: 80px; }
 .pill { position: absolute; top: 12px; right: 12px; background: var(--accent); color: var(--ink); font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px; }
 .tag-new { position: absolute; top: 12px; left: 18px; background: var(--gold); color: #0b0f17; font-weight: 700; font-size: 11px; padding: 6px 9px; border-radius: 999px; }
 .card-text { position: absolute; left: 18px; bottom: 14px; right: 12px; display: flex; flex-direction: column; text-align: left; }
@@ -85,7 +86,7 @@
 .stats strong { display: block; font-family: var(--display); font-weight: 900; font-size: 36px; color: var(--highlight); line-height: 1; }
 .stats span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .log-row { display: flex; align-items: flex-start; gap: 12px; background: var(--surface); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-.tile { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: var(--c1); color: var(--accent); font-family: var(--display); font-weight: 900; font-size: 20px; }
+.tile { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: var(--c1); color: #fff; font-family: var(--display); font-weight: 900; font-size: 20px; }
 .log-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .log-body small { color: var(--muted); }
 .log-body em { color: var(--muted); font-size: 14px; }

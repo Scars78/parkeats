@@ -16,17 +16,44 @@ export function readBackup(text) {
   const logs = {}
   for (const [id, e] of Object.entries(data.logs)) {
     if (!/^\d+$/.test(id) || typeof e?.parkId !== 'string') continue
-    logs[id] = {
-      parkId: e.parkId,
-      rating: Number(e.rating) || 0,
-      note: String(e.note || ''),
-      date: String(e.date || ''),
-    }
+    const entry = toEntry(e.parkId, (Array.isArray(e.visits) ? e.visits : [e]).map(cleanVisit))
+    if (entry) logs[id] = entry
   }
   return logs
 }
 
-// Adds logs from a backup. Anything already on this device is left as it is.
+const cleanVisit = (v, i) => ({
+  id: String(v?.id || `v${i}`),
+  rating: Number(v?.rating) || 0,
+  note: String(v?.note || ''),
+  date: String(v?.date || ''),
+})
+
+// One food's log. The newest visit is copied to the top level for lists and stats.
+export function toEntry(parkId, visits) {
+  if (!visits.length) return null
+  const sorted = [...visits].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0))
+  const { rating, note, date } = sorted[0]
+  return { parkId, rating, note, date, visits: sorted }
+}
+
+// Logs saved before visit history hold a single visit
+export function upgradeLogs(logs) {
+  return Object.fromEntries(Object.entries(logs).map(([id, e]) => [
+    id, e.visits ? e : toEntry(e.parkId, [cleanVisit(e, 0)]),
+  ]))
+}
+
+// Adds foods and visit dates missing from this device. Existing visits are left as they are.
 export function mergeLogs(current, incoming) {
-  return { ...incoming, ...current }
+  const merged = { ...current }
+  for (const [id, entry] of Object.entries(incoming)) {
+    const mine = merged[id]
+    if (!mine) { merged[id] = entry; continue }
+    const dates = new Set(mine.visits.map((v) => v.date))
+    const extra = entry.visits.filter((v) => !dates.has(v.date))
+      .map((v, i) => ({ ...v, id: `${v.id}-import-${Date.now()}-${i}` }))
+    merged[id] = toEntry(mine.parkId, [...mine.visits, ...extra])
+  }
+  return merged
 }

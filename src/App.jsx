@@ -79,7 +79,7 @@ export default function App() {
   const [modalFood, setModalFood] = useState(null)
   useEffect(() => { if (selectedPark) window.scrollTo(0, 0) }, [selectedPark])
 
-  const { eaten, logItem, removeItem, restoreLogs } = useTracker()
+  const { eaten, saveVisit, removeVisit, restoreLogs } = useTracker()
   const { wanted, toggleWanted, restoreWanted } = useWishlist()
   const [backupMsg, setBackupMsg] = useState('')
   const { showBanner, install, dismiss } = useInstallPrompt()
@@ -88,17 +88,18 @@ export default function App() {
   const FOOD_DATA_ACTIVE = FOOD_DATA || {}
   const PARKS = PARKS_LIVE || PARKS_FALLBACK
 
-  const openModal = (food, parkId) => {
-    setModalFood({ ...food, parkId })
-    setPendingRating(eaten[food.id]?.rating || 0)
-    setPendingNote(eaten[food.id]?.note || '')
-    setPendingDate(toInputDate(eaten[food.id]?.date))
+  // Pass a visit to edit it; leave it out to add a new one
+  const openModal = (food, parkId, visit) => {
+    setModalFood({ ...food, parkId, visitId: visit?.id })
+    setPendingRating(visit?.rating || 0)
+    setPendingNote(visit?.note || '')
+    setPendingDate(toInputDate(visit?.date))
     setShowLogModal(true)
   }
 
   const saveLog = () => {
     if (!modalFood) return
-    logItem(modalFood.id, modalFood.parkId, pendingRating, pendingNote, toStoredDate(pendingDate))
+    saveVisit(modalFood.id, modalFood.parkId, { rating: pendingRating, note: pendingNote, date: toStoredDate(pendingDate) }, modalFood.visitId)
     setShowLogModal(false)
   }
 
@@ -122,9 +123,9 @@ export default function App() {
       const text = await file.text()
       const incoming = readBackup(text)
       restoreWanted(readWanted(text))
-      const added = Object.keys(incoming).filter((id) => !eaten[id]).length
+      const added = Object.entries(incoming).reduce((sum, [id, e]) => sum + e.visits.filter((v) => !eaten[id]?.visits.some((m) => m.date === v.date)).length, 0)
       restoreLogs(incoming)
-      setBackupMsg(`Added ${added} ${added === 1 ? 'log' : 'logs'} from the backup, plus any Want to try items.`)
+      setBackupMsg(`Added ${added} ${added === 1 ? 'visit' : 'visits'} from the backup, plus any Want to try items.`)
     } catch {
       setBackupMsg("That file isn't a ParkEats backup.")
     }
@@ -152,7 +153,7 @@ export default function App() {
   const categories = ['All', ...CATEGORY_ORDER.filter((c) => present.has(c)), ...[...present].filter((c) => !CATEGORY_ORDER.includes(c)).sort()]
 
   const totalEaten = Object.keys(eaten).length
-  const ratings = Object.values(eaten).map((e) => e.rating).filter(Boolean)
+  const ratings = Object.values(eaten).flatMap((e) => e.visits.map((v) => v.rating)).filter(Boolean)
   const avgRating = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : '—'
   const parksVisited = new Set(Object.values(eaten).map((e) => e.parkId)).size
   const newItemsTotal = allFoods.filter((f) => f.isNew && isActive(f)).length
@@ -270,7 +271,7 @@ export default function App() {
                       <p>{food.description}</p>
                       {entry?.rating > 0 && <StarRating value={entry.rating} readonly />}
                       <button className={`tried ${entry ? 'on' : ''}`} onClick={() => openModal(food, selectedPark.id)}>
-                        {entry ? 'Logged ✓ Edit' : 'Log this'}
+                        {entry ? `Logged ✓ ${entry.visits.length > 1 ? `${entry.visits.length}× ` : ''}· Add visit` : 'Log this'}
                       </button>
                       {!entry && (
                         <button className={`tried ${wanted[food.id] ? 'on' : ''}`} style={{ marginLeft: 8 }} aria-pressed={!!wanted[food.id]} onClick={() => toggleWanted(food.id, selectedPark.id)}>
@@ -304,13 +305,19 @@ export default function App() {
                     <strong>{item.name}{item.season && (
                       <span style={{ marginLeft: 8, padding: '1px 8px', border: '1px solid var(--line)', borderRadius: 999, fontSize: 12, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{item.season}</span>
                     )}</strong>
-                    <small>{parkName(item.park)} · {item.date}</small>
-                    {item.rating > 0 && <StarRating value={item.rating} readonly />}
-                    {item.note && <em>"{item.note}"</em>}
-                  </div>
-                  <div className="log-actions">
-                    <button onClick={() => { const food = allFoods.find((f) => f.id === item.id); if (food) openModal(food, item.parkId) }}>Edit</button>
-                    <button className="danger" onClick={() => removeItem(item.id)}>Remove</button>
+                    <small>{parkName(item.park)}</small>
+                    {item.visits.map((visit) => (
+                      <div key={visit.id} style={{ borderTop: '1px solid var(--line)', marginTop: 8, paddingTop: 8 }}>
+                        <small>{visit.date}</small>
+                        {visit.rating > 0 && <div><StarRating value={visit.rating} readonly /></div>}
+                        {visit.note && <div><em>"{visit.note}"</em></div>}
+                        <div className="log-actions" style={{ flexDirection: 'row', marginTop: 6 }}>
+                          <button onClick={() => { const food = allFoods.find((f) => f.id === item.id); if (food) openModal(food, item.parkId, visit) }}>Edit</button>
+                          <button className="danger" onClick={() => removeVisit(item.id, visit.id)}>Remove</button>
+                        </div>
+                      </div>
+                    ))}
+                    <button className="chip" style={{ alignSelf: 'flex-start', marginTop: 8 }} onClick={() => { const food = allFoods.find((f) => f.id === item.id); if (food) openModal(food, item.parkId) }}>+ Add visit</button>
                   </div>
                 </div>
               ))

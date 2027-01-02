@@ -4,7 +4,8 @@ import { useInstallPrompt } from './useInstallPrompt.js'
 import { useFoodData } from './useFoodData.js'
 import { PARKS_FALLBACK } from './data/fallback.js'
 import { PARK_META, PARK_NAME_OVERRIDES } from './data/parkMeta.js'
-import { makeBackup, readBackup } from './backup.js'
+import { makeBackup, readBackup, readWanted } from './backup.js'
+import { useWishlist } from './useWishlist.js'
 import './redesign.css'
 
 // ─── CONFIG ────────────────────────────────────────────────────────────────
@@ -67,6 +68,7 @@ export default function App() {
   useEffect(() => { if (selectedPark) window.scrollTo(0, 0) }, [selectedPark])
 
   const { eaten, logItem, removeItem, restoreLogs } = useTracker()
+  const { wanted, toggleWanted, restoreWanted } = useWishlist()
   const [backupMsg, setBackupMsg] = useState('')
   const { showBanner, install, dismiss } = useInstallPrompt()
   const { foodData: FOOD_DATA, parks: PARKS_LIVE, status: dataStatus } = useFoodData(SHEET_URL)
@@ -88,7 +90,7 @@ export default function App() {
   }
 
   const exportLogs = () => {
-    const url = URL.createObjectURL(new Blob([makeBackup(eaten)], { type: 'application/json' }))
+    const url = URL.createObjectURL(new Blob([makeBackup(eaten, wanted)], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `parkeats-backup-${new Date().toLocaleDateString('en-CA')}.json`
@@ -104,10 +106,12 @@ export default function App() {
     const file = input.files?.[0]
     if (!file) return
     try {
-      const incoming = readBackup(await file.text())
+      const text = await file.text()
+      const incoming = readBackup(text)
+      restoreWanted(readWanted(text))
       const added = Object.keys(incoming).filter((id) => !eaten[id]).length
       restoreLogs(incoming)
-      setBackupMsg(`Added ${added} ${added === 1 ? 'log' : 'logs'} from the backup.`)
+      setBackupMsg(`Added ${added} ${added === 1 ? 'log' : 'logs'} from the backup, plus any Want to try items.`)
     } catch {
       setBackupMsg("That file isn't a ParkEats backup.")
     }
@@ -120,6 +124,10 @@ export default function App() {
     const park = PARKS.find((p) => p.id === data.parkId)
     return food ? { ...food, ...data, park } : null
   }).filter(Boolean)
+
+  // Logged foods drop off the list, and come back if the log is removed
+  const wantedList = allFoods.filter((f) => wanted[f.id] && !eaten[f.id] && isActive(f))
+  const wantedParks = PARKS.filter((p) => wantedList.some((f) => f.parkId === p.id))
 
   const parkFoods = selectedPark ? (FOOD_DATA_ACTIVE[selectedPark.id] || []).filter(isActive) : []
   const filtered = parkFoods.filter((f) =>
@@ -251,6 +259,11 @@ export default function App() {
                       <button className={`tried ${entry ? 'on' : ''}`} onClick={() => openModal(food, selectedPark.id)}>
                         {entry ? 'Logged ✓ Edit' : 'Log this'}
                       </button>
+                      {!entry && (
+                        <button className={`tried ${wanted[food.id] ? 'on' : ''}`} style={{ marginLeft: 8 }} aria-pressed={!!wanted[food.id]} onClick={() => toggleWanted(food.id, selectedPark.id)}>
+                          {wanted[food.id] ? '★ Want to try' : '☆ Want to try'}
+                        </button>
+                      )}
                     </article>
                   )
                 })}
@@ -290,9 +303,30 @@ export default function App() {
               ))
             )}
 
+            <h2 className="divlabel">Want to try</h2>
+            {wantedList.length === 0 && <p className="sub">Tap "☆ Want to try" on a food to save it here.</p>}
+            {wantedParks.map((park) => (
+              <div key={park.id}>
+                <p className="sub">{parkName(park)}</p>
+                {wantedList.filter((f) => f.parkId === park.id).map((food) => (
+                  <div key={food.id} className="log-row" style={teamVars(park.id)}>
+                    <span className="tile">{metaFor(park.id).abbr}</span>
+                    <div className="log-body">
+                      <strong>{food.name}</strong>
+                      <small>{food.section}</small>
+                    </div>
+                    <div className="log-actions">
+                      <button onClick={() => openModal(food, park.id)}>Log</button>
+                      <button className="danger" onClick={() => toggleWanted(food.id, park.id)}>Remove</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+
             <h2 className="divlabel">Backup</h2>
             <div className="chips">
-              <button className="chip" onClick={exportLogs} disabled={totalEaten === 0}>Export logs</button>
+              <button className="chip" onClick={exportLogs} disabled={totalEaten === 0 && Object.keys(wanted).length === 0}>Export logs</button>
               <label className="chip" style={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}>
                 Import logs
                 <input type="file" accept=".json,application/json" onChange={importLogs} hidden />

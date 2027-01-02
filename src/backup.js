@@ -1,5 +1,11 @@
-export function makeBackup(logs) {
-  return JSON.stringify({ app: 'parkeats', version: 1, logs }, null, 2)
+export function makeBackup(logs, wanted = {}) {
+  return JSON.stringify({ app: 'parkeats', version: 1, logs, wanted }, null, 2)
+}
+
+// Older backups have no "Want to try" list, which reads as empty
+export function readWanted(text) {
+  const wanted = JSON.parse(text)?.wanted || {}
+  return Object.fromEntries(Object.entries(wanted).filter(([id, parkId]) => /^\d+$/.test(id) && typeof parkId === 'string'))
 }
 
 export function readBackup(text) {

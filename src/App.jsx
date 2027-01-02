@@ -278,7 +278,7 @@ export default function App() {
             <p className="sub">Everything you have tried across all 30 ballparks</p>
             <div className="stats">
               <div><strong>{totalEaten}</strong><span>Items tried</span></div>
-              <div><strong>{parksVisited || '—'}</strong><span>Parks visited</span></div>
+              <div><strong>{parksVisited}<small style={{ fontSize: '0.5em' }}> of {PARKS.length}</small></strong><span>Parks visited</span></div>
               <div><strong>{avgRating}</strong><span>Avg rating</span></div>
             </div>
             {eatenList.length === 0 ? (
@@ -323,6 +323,24 @@ export default function App() {
                 ))}
               </div>
             ))}
+
+            {parksVisited > 0 && (
+              <>
+                <h2 className="divlabel">Parks visited</h2>
+                {PARKS.filter((p) => Object.values(eaten).some((e) => e.parkId === p.id)).map((park) => {
+                  const count = Object.values(eaten).filter((e) => e.parkId === park.id).length
+                  return (
+                    <div key={park.id} className="log-row" style={teamVars(park.id)}>
+                      <span className="tile">{metaFor(park.id).abbr}</span>
+                      <div className="log-body">
+                        <strong>{parkName(park)}</strong>
+                        <small>{count} {count === 1 ? 'item' : 'items'} tried</small>
+                      </div>
+                    </div>
+                  )
+                })}
+              </>
+            )}
 
             <h2 className="divlabel">Backup</h2>
             <div className="chips">
